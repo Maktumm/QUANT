@@ -54,6 +54,7 @@
   "rotate": "<path d=\"M3 10a9 9 0 1 1 1 7M3 4v6h6\"/><path d=\"m8 13 4-4 4 4-4 4z\"/>",
   "speed": "<path d=\"M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6\"/><circle cx=\"12\" cy=\"14\" r=\"1\"/>",
   "netcheck": "<path d=\"M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6\"/><circle cx=\"12\" cy=\"14\" r=\"1\"/>",
+  "paper": "<path d=\"M7 3h7l5 5v13H7zM14 3v5h5M10 13h6m-6 4h6\"/><path d=\"M5 6H3v15h12v-2\"/>",
   "fps": "<path d=\"M3 8h13v13H3zM6 5h13v13M9 2h13v13\"/>",
   "repeat": "<path d=\"M4 10V6h16l-4-4m4 12v4H4l4 4\"/>",
   "crop": "<path d=\"M6 2v16h16M2 6h16v16\"/>",

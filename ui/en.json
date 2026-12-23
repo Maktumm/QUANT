@@ -81,6 +81,18 @@
     "category": "media"
   },
   {
+    "id": "paper",
+    "title": "Documents & PDF",
+    "sub": "Convert, compress & read scans",
+    "type": "file",
+    "tags": "word excel docx xlsx pdf convert compress image pages png jpg ocr scan text document",
+    "group": "utils",
+    "category": "other",
+    "opt": "to-pdf",
+    "action": "Run",
+    "hint": "Word and Excel conversion uses LibreOffice. PDF page export and OCR use Poppler. Compression uses Ghostscript. Image to PDF works without extra tools."
+  },
+  {
     "id": "ytvideo",
     "title": "YouTube → MP4",
     "sub": "Videos & Shorts · 4K",

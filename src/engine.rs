@@ -1015,6 +1015,11 @@ fn cap_video(file: PathBuf, max: &str, dir: &Path, cancel: &AtomicBool) -> Resul
 }
 
 pub fn process(job: Job, output: &Path, cancel: &AtomicBool) -> Result<PathBuf> {
+    let mut files = process_many(job, output, cancel)?;
+    Ok(files.remove(0))
+}
+
+pub fn process_many(job: Job, output: &Path, cancel: &AtomicBool) -> Result<Vec<PathBuf>> {
     check(cancel)?;
     fs::create_dir_all(output).map_err(err)?;
     let tmp = tempfile::Builder::new()
@@ -1038,6 +1043,7 @@ pub fn process(job: Job, output: &Path, cancel: &AtomicBool) -> Result<PathBuf> 
     let path = match kind {
         "fit" | "reframe" => crate::workshop::video(&job, dir, &stem, cancel)?,
         "mega" => crate::mega::convert(&job, dir, &stem, cancel)?,
+        "paper" => crate::document::process(&job, dir, &stem, cancel)?,
         k if ONLINE.contains(&k) => download::fetch(&job, dir, cancel)?,
         k if extras::VIDEO.contains(&k) || extras::AUDIO.contains(&k) => {
             let ext = if extras::AUDIO.contains(&k) {
@@ -1130,12 +1136,43 @@ pub fn process(job: Job, output: &Path, cancel: &AtomicBool) -> Result<PathBuf> 
         _ => return Err("Neznámý nástroj.".into()),
     };
     check(cancel)?;
-    if fs::metadata(&path).map_err(err)?.len() == 0 {
+    let mut files = if path.is_dir() {
+        let mut files = fs::read_dir(&path)
+            .map_err(err)?
+            .filter_map(std::result::Result::ok)
+            .map(|entry| entry.path())
+            .filter(|file| file.is_file())
+            .collect::<Vec<_>>();
+        files.sort_by(|a, b| {
+            let page = |path: &Path| {
+                let number = path.file_stem()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .rsplit('-')
+                    .next()
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(u32::MAX);
+                (number, path.file_name().unwrap_or_default().to_string_lossy().into_owned())
+            };
+            page(a).cmp(&page(b))
+        });
+        files
+    } else {
+        vec![path]
+    };
+    if files.is_empty() {
         return Err("Výsledek je prázdný.".into());
     }
-    let output = output.join(subfolder(&path.file_name().unwrap().to_string_lossy()));
-    fs::create_dir_all(&output).map_err(err)?;
-    publish(&path, &output)
+    let mut published = Vec::with_capacity(files.len());
+    for file in files.drain(..) {
+        if fs::metadata(&file).map_err(err)?.len() == 0 {
+            continue;
+        }
+        let output = output.join(subfolder(&file.file_name().unwrap_or_default().to_string_lossy()));
+        fs::create_dir_all(&output).map_err(err)?;
+        published.push(publish(&file, &output)?);
+    }
+    if published.is_empty() { Err("Výsledek je prázdný.".into()) } else { Ok(published) }
 }
 
 #[derive(Serialize, Clone)]
@@ -1148,7 +1185,7 @@ pub struct Entry {
 }
 
 /// The output folder keeps one subfolder per kind of result.
-pub const SUBFOLDERS: [&str; 7] = ["Clips", "Recordings", "Voice", "Videos", "Audio", "Images", "Phone"];
+pub const SUBFOLDERS: [&str; 8] = ["Clips", "Recordings", "Voice", "Videos", "Audio", "Images", "Documents", "Phone"];
 pub fn subfolder(name: &str) -> &'static str {
     match library_kind(name) {
         Some("clip") => "Clips",
@@ -1156,6 +1193,7 @@ pub fn subfolder(name: &str) -> &'static str {
         Some("voice") => "Voice",
         Some("video") => "Videos",
         Some("audio") => "Audio",
+        Some("document") => "Documents",
         Some("image") if !name.ends_with(".gif") => "Images",
         Some(_) => "Videos",
         None => "Images",
@@ -1206,6 +1244,7 @@ fn library_kind(name: &str) -> Option<&'static str> {
         "wav" if name.starts_with("QUANT Voice") => "voice",
         "mp3" | "wav" | "flac" | "m4a" | "ogg" | "opus" | "aac" => "audio",
         "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" => "image",
+        "pdf" | "txt" => "document",
         _ => return None,
     })
 }

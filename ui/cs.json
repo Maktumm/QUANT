@@ -81,6 +81,18 @@
     "category": "media"
   },
   {
+    "id": "paper",
+    "title": "Dokumenty a PDF",
+    "sub": "Převod, komprese a čtení skenů",
+    "type": "file",
+    "tags": "word excel docx xlsx pdf převod komprese obrázek stránky png jpg ocr sken text dokument",
+    "group": "utils",
+    "category": "other",
+    "opt": "to-pdf",
+    "action": "Spustit",
+    "hint": "Převod Wordu a Excelu používá LibreOffice. Stránky PDF a OCR používají Poppler. Komprese používá Ghostscript. Obrázek do PDF funguje bez dalších nástrojů."
+  },
+  {
     "id": "ytvideo",
     "title": "YouTube → MP4",
     "sub": "Videa i Shorts · až 4K",

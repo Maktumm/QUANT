@@ -4,6 +4,7 @@ pub mod engine;
 pub mod extras;
 pub mod mega;
 pub mod netcheck;
+pub mod document;
 mod pictures;
 pub mod system;
 

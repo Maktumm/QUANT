@@ -1507,7 +1507,7 @@ impl App {
             studio(ui, id, f, en);
             return;
         }
-        let multi = id == "mega";
+        let multi = matches!(id, "mega" | "paper");
         let file = ty == "file" || ty == "finder";
         if file {
             let mut files = ui.input(|i| {
@@ -1798,7 +1798,24 @@ impl App {
         }
         let original_option = option.clone();
         let original_quality = f.quality.clone();
-        if multi {
+        if id == "paper" {
+            let ext = f.files.first().and_then(|p| p.extension()).unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+            let options = if matches!(ext.as_str(), "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp") {
+                vec![("to-pdf".into(), tr(en, "Office → PDF", "Word/Excel → PDF").into())]
+            } else if ext == "pdf" {
+                vec![
+                    ("pdf-png".into(), tr(en, "PDF stránky → PNG", "PDF pages → PNG").into()),
+                    ("compress-pdf".into(), tr(en, "Zmenšit PDF", "Compress PDF").into()),
+                    ("ocr-pdf".into(), tr(en, "OCR → hledatelný text", "OCR → searchable text").into()),
+                ]
+            } else {
+                vec![("to-pdf".into(), tr(en, "Obrázek → PDF", "Image → PDF").into())]
+            };
+            if !options.iter().any(|(key, _)| key == option) {
+                *option = options[0].0.clone();
+            }
+            choose(ui, "paper-format", tr(en, "Akce", "Action"), option, &options);
+        } else if multi {
             let ext = f
                 .files
                 .first()
@@ -1917,7 +1934,7 @@ impl App {
                 vec![f.input.clone()]
             };
             let kind = id.to_owned();
-            let option = if multi {
+            let option = if id == "mega" {
                 format!("{}:{}", option, f.quality)
             } else {
                 option.clone()
@@ -1926,6 +1943,21 @@ impl App {
             self.work(move |cancel| {
                 let mut paths = vec![];
                 let mut error = String::new();
+                if kind == "paper" && option == "to-pdf" && sources.iter().all(|source| {
+                    Path::new(source).extension().is_some_and(|ext| matches!(
+                        ext.to_string_lossy().to_ascii_lowercase().as_str(),
+                        "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp"
+                    ))
+                }) {
+                    return match quant::document::office_batch(
+                        &sources.iter().map(PathBuf::from).collect::<Vec<_>>(),
+                        &output,
+                        cancel,
+                    ) {
+                        Ok(paths) => (paths, String::new()),
+                        Err(e) => (vec![], e),
+                    };
+                }
                 for source in sources {
                     if kind == "voicesplit" {
                         return match quant::workshop::separate(
@@ -1938,7 +1970,7 @@ impl App {
                     if cancel.load(SeqCst) {
                         break;
                     }
-                    match engine::process(
+                    match engine::process_many(
                         engine::Job {
                             kind: kind.clone(),
                             option: option.clone(),
@@ -1947,7 +1979,7 @@ impl App {
                         &output,
                         cancel,
                     ) {
-                        Ok(p) => paths.push(p),
+                        Ok(p) => paths.extend(p),
                         Err(e) if e == "fit-limit" => error = tr(
                             en,
                             "Na tak dlouhé video je limit příliš nízký. Zvyš počet MB.",
