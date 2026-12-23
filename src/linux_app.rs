@@ -3599,7 +3599,7 @@ mod tests {
         let en = catalog(true);
         let cs = catalog(false);
         assert_eq!(en.len(), cs.len());
-        assert_eq!(cs.len(), 100);
+        assert_eq!(cs.len(), 101);
         let icons: HashMap<String, String> =
             serde_json::from_str(include_str!("../ui/icons.json")).unwrap();
         for t in &en {
@@ -3838,7 +3838,7 @@ mod tests {
         let en = catalog(true);
         let missing: Vec<_> = en.iter().filter(|t| !supported(t)).map(|t| &t.id).collect();
         assert!(missing.is_empty(), "{missing:?}");
-        assert_eq!(en.len(), 100);
+        assert_eq!(en.len(), 101);
     }
 
     #[test]

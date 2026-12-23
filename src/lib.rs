@@ -365,6 +365,7 @@ mod tests {
             names,
             [
                 ("Vectra Recording 2026-01-01 11-00-00.mkv", "recording"),
+                ("notes.txt", "document"),
                 ("song.mp3", "audio"),
                 ("Vectra Clip 2026-01-01 10-00-00.mp4", "clip")
             ]
@@ -464,7 +465,7 @@ mod tests {
         let text = d.join("notes.txt");
         std::fs::write(&clip, b"Test clip for recycling only").unwrap();
         std::fs::write(&text, b"untouched").unwrap();
-        let e = library(d).pop().unwrap();
+        let e = library(d).into_iter().find(|e| e.name == "Vectra-Clip-123.mp4").unwrap();
         assert_eq!(e.kind, "clip");
         let cache = d.join("thumbs");
         assert!(trash_entry(d, &text, e.size, e.modified, &cache).is_err());
