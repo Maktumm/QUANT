@@ -90,7 +90,7 @@
     "category": "other",
     "opt": "to-pdf",
     "action": "Spustit",
-    "hint": "Převod Wordu a Excelu používá LibreOffice. Stránky PDF a OCR používají Poppler. Komprese používá Ghostscript. Obrázek do PDF funguje bez dalších nástrojů."
+    "hint": "Převod Wordu a Excelu používá LibreOffice. Stránky PDF používají Poppler. OCR používá LSTM engine Tesseractu. Komprese používá Ghostscript."
   },
   {
     "id": "ytvideo",

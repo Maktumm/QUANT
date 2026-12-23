@@ -71,7 +71,7 @@ Select any tool name to see its window.
 | **Text & developer tools** (9) | [Word count](docs/tools/count.png) · [Letter case](docs/tools/case.png) · [Clean lines](docs/tools/lines.png) · [JSON formatter](docs/tools/json.png) · [Base64](docs/tools/b64.png) · [URL encoding](docs/tools/urlencode.png) · [Password maker](docs/tools/password.png) · [UUID generator](docs/tools/uuid.png) · [Unix time](docs/tools/epoch.png) |
 | **Everyday utilities** (5) | [Data size](docs/tools/units.png) · [Percentages](docs/tools/percent.png) · [Stopwatch](docs/tools/watch.png) · [Countdown](docs/tools/countdown.png) · [Random picker](docs/tools/draw.png) |
 
-Document conversions stay local. Word and Excel exports use LibreOffice, PDF page rendering uses Poppler, and PDF compression uses Ghostscript. These optional tools are detected from standard install locations or `PATH`, so QUANT does not add them to its startup bundle.
+Document conversions stay local. Word and Excel exports use LibreOffice, PDF page rendering uses Poppler, PDF OCR uses Tesseract's LSTM engine, and PDF compression uses Ghostscript. These optional tools are detected from standard install locations or `PATH`, so QUANT does not add them to its startup bundle.
 
 </details>
 

@@ -90,7 +90,7 @@
     "category": "other",
     "opt": "to-pdf",
     "action": "Run",
-    "hint": "Word and Excel conversion uses LibreOffice. PDF page export and OCR use Poppler. Compression uses Ghostscript. Image to PDF works without extra tools."
+    "hint": "Word and Excel conversion uses LibreOffice. PDF pages use Poppler. OCR uses Tesseract's LSTM engine. Compression uses Ghostscript."
   },
   {
     "id": "ytvideo",

@@ -23,16 +23,18 @@ fn command(names: &[&str]) -> Result<Command> {
         ];
         for root in program_roots.into_iter().flatten() {
             let candidates = match *name {
-                "soffice.exe" | "libreoffice.exe" => vec![root.join("LibreOffice/program").join(name)],
+                "soffice.exe" | "soffice" | "libreoffice.exe" | "libreoffice" => {
+                    vec![root.join("LibreOffice/program").join(name)]
+                }
                 "pdftoppm.exe" => vec![
                     root.join("Poppler/Library/bin/pdftoppm.exe"),
                     root.join("poppler/bin/pdftoppm.exe"),
                 ],
-                "gswin64c.exe" => fs::read_dir(root.join("gs"))
+                "gswin64c.exe" | "gs" => fs::read_dir(root.join("gs"))
                     .into_iter()
                     .flatten()
                     .flatten()
-                    .map(|entry| entry.path().join("bin/gswin64c.exe"))
+                    .map(|entry| entry.path().join(format!("bin/{name}")))
                     .collect(),
                 _ => Vec::new(),
             };
@@ -51,6 +53,10 @@ fn command(names: &[&str]) -> Result<Command> {
         "Required document tool not found: {}. Install it and add it to PATH.",
         names.join(" / ")
     ))
+}
+
+fn tool_names(windows: &'static [&'static str], other: &'static [&'static str]) -> &'static [&'static str] {
+    if cfg!(windows) { windows } else { other }
 }
 
 fn check_cancel(cancel: &AtomicBool) -> Result<()> {
@@ -73,7 +79,7 @@ pub fn office_batch(
     }
     fs::create_dir_all(output).map_err(err)?;
     let tmp = tempfile::Builder::new().prefix(".quant-doc-").tempdir_in(output).map_err(err)?;
-    let mut cmd = command(&["soffice.exe", "libreoffice.exe"])?;
+    let mut cmd = command(tool_names(&["soffice.exe", "libreoffice.exe"], &["soffice", "libreoffice"]))?;
     cmd.args(["--headless", "--convert-to", "pdf", "--outdir"])
         .arg(tmp.path())
         .args(sources);
@@ -118,7 +124,7 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
                 "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp"
             ) =>
         {
-            let mut cmd = command(&["soffice.exe", "libreoffice.exe"])?;
+            let mut cmd = command(tool_names(&["soffice.exe", "libreoffice.exe"], &["soffice", "libreoffice"]))?;
             cmd.args(["--headless", "--convert-to", "pdf", "--outdir"])
                 .arg(dir)
                 .arg(src);
@@ -133,7 +139,7 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
         "pdf-png" => {
             let pages = dir.join(format!("{stem} - pages"));
             fs::create_dir_all(&pages).map_err(err)?;
-            let mut cmd = command(&["pdftoppm.exe"])?;
+            let mut cmd = command(tool_names(&["pdftoppm.exe"], &["pdftoppm"]))?;
             cmd.args(["-png", "-scale-to", "2400"])
                 .arg(src)
                 .arg(pages.join("page"));
@@ -145,7 +151,7 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
         }
         "compress-pdf" => {
             let dest = dir.join(format!("{stem} - compressed.pdf"));
-            let mut cmd = command(&["gswin64c.exe"])?;
+            let mut cmd = command(tool_names(&["gswin64c.exe"], &["gs"]))?;
             cmd.args(["-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.7", "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dBATCH", "-dSAFER"])
                 .arg(format!("-sOutputFile={}", dest.display()))
                 .arg(src);
@@ -159,7 +165,7 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
         "ocr-pdf" => {
             let page_dir = dir.join("ocr-pages");
             fs::create_dir_all(&page_dir).map_err(err)?;
-            let mut cmd = command(&["pdftoppm.exe"])?;
+            let mut cmd = command(tool_names(&["pdftoppm.exe"], &["pdftoppm"]))?;
             cmd.args(["-png", "-scale-to", "2200", "-gray"])
                 .arg(src)
                 .arg(page_dir.join("page"));
@@ -185,16 +191,27 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
             if pages.is_empty() {
                 return Err("PDF has no pages to read.".into());
             }
-            let engine = ocr_engine()?;
             let mut text = String::new();
             for (index, page) in pages.iter().enumerate() {
                 check_cancel(cancel)?;
-                let recognized = ocr_image(page, &engine)?;
+                let base = page.with_extension("");
+                let mut cmd = command(tool_names(&["tesseract.exe"], &["tesseract"]))?;
+                cmd.arg(page).arg(&base)
+                    .args(["--oem", "1", "--psm", "3", "-c", "tessedit_do_invert=0"])
+                    .env(
+                        "OMP_THREAD_LIMIT",
+                        std::thread::available_parallelism()
+                            .map(|n| n.get().min(4).to_string())
+                            .unwrap_or_else(|_| "1".into()),
+                    );
+                run(cmd, dir, cancel)?;
+                let recognized = fs::read_to_string(base.with_extension("txt")).map_err(err)?;
                 if index > 0 {
                     text.push_str("\n\n");
                 }
                 text.push_str(&format!("--- Page {} ---\n{}", index + 1, recognized.trim()));
                 let _ = fs::remove_file(page);
+                let _ = fs::remove_file(base.with_extension("txt"));
             }
             let dest = dir.join(format!("{stem} - OCR.txt"));
             fs::write(&dest, text).map_err(err)?;
@@ -202,34 +219,4 @@ pub fn process(job: &Job, dir: &Path, stem: &str, cancel: &AtomicBool) -> Result
         }
         _ => Err("Unsupported document action.".into()),
     }
-}
-
-fn ocr_engine() -> Result<windows::Media::Ocr::OcrEngine> {
-    windows::Media::Ocr::OcrEngine::TryCreateFromUserProfileLanguages().map_err(err)
-}
-
-fn ocr_image(path: &Path, engine: &windows::Media::Ocr::OcrEngine) -> Result<String> {
-    use windows::{
-        Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap},
-        Storage::Streams::DataWriter,
-    };
-    let image = image::open(path).map_err(err)?.to_rgb8();
-    let (width, height) = image.dimensions();
-    let mut bytes = Vec::with_capacity((width * height * 4) as usize);
-    for pixel in image.pixels() {
-        bytes.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
-    }
-    let writer = DataWriter::new().map_err(err)?;
-    writer.WriteBytes(&bytes).map_err(err)?;
-    let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
-        &writer.DetachBuffer().map_err(err)?, BitmapPixelFormat::Bgra8, width as _, height as _,
-    )
-    .map_err(err)?;
-    let result = engine.RecognizeAsync(&bitmap).map_err(err)?.join().map_err(err)?;
-    let lines = result.Lines().map_err(err)?;
-    let mut text = Vec::new();
-    for index in 0..lines.Size().map_err(err)? {
-        text.push(lines.GetAt(index).map_err(err)?.Text().map_err(err)?.to_string());
-    }
-    Ok(text.join("\n"))
 }
