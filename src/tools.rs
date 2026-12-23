@@ -1800,7 +1800,7 @@ impl App {
         let original_quality = f.quality.clone();
         if id == "paper" {
             let ext = f.files.first().and_then(|p| p.extension()).unwrap_or_default().to_string_lossy().to_ascii_lowercase();
-            let options = if matches!(ext.as_str(), "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp") {
+            let options: Vec<(String, String)> = if matches!(ext.as_str(), "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp") {
                 vec![("to-pdf".into(), tr(en, "Office → PDF", "Word/Excel → PDF").into())]
             } else if ext == "pdf" {
                 vec![
