@@ -1,5 +1,5 @@
 <h1 align="center">QUANT</h1>
-<p align="center">Record game clips, translate chat and connect your phone.<br><b>100 tools in one Windows app.</b><br>Linux beta available.<b></b></p>
+<p align="center">Record game clips, translate chat and connect your phone.<br><b>101 tools in one Windows app.</b><br>Linux beta available.<b></b></p>
 
 <p align="center">
   <a href="https://github.com/noqter/QUANT/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/noqter/QUANT?style=flat-square&amp;label=Release&amp;labelColor=19191d&amp;color=60e5a0"></a>
@@ -17,7 +17,7 @@
 
 ## One app, two layouts
 
-Press <kbd>Ctrl</kbd> + <kbd>M</kbd> to switch at any time. Both layouts include all 100 tools.
+Press <kbd>Ctrl</kbd> + <kbd>M</kbd> to switch at any time. Both layouts include all 101 tools.
 
 <table>
   <tr>
@@ -54,7 +54,7 @@ Select a screenshot for a closer look. These previews use demo data.
 </table>
 
 <details>
-<summary><b>Explore all 100 tools & screenshots</b></summary>
+<summary><b>Explore all 101 tools & screenshots</b></summary>
 
 Select any tool name to see its window.
 
@@ -91,7 +91,7 @@ Save any clips you want to keep, then select **Update now** when prompted. QUANT
 
 ## Linux (beta)
 
-The Linux build is new and has mostly been tested on Arch, so expect rough edges and please report them. `quant-linux` has the same 100 tools with native back-ends for PipeWire/PulseAudio, Wayland and X11.
+The Linux build is new and has mostly been tested on Arch, so expect rough edges and please report them. `quant-linux` has the same 101 tools with native back-ends for PipeWire/PulseAudio, Wayland and X11.
 
 [Download the AppImage](https://github.com/noqter/QUANT/releases/latest/download/QUANT-Linux-x86_64.AppImage), then run:
 
